@@ -1,0 +1,24 @@
+# Secure Dockerfile - Hardened with node:14-alpine and non-root user
+FROM node:14-alpine
+
+# Create a non-root user (similar to teacher's appuser example)
+RUN addgroup -g 1001 -S appuser && \
+    adduser -S appuser -u 1001 -G appuser
+
+# Set working directory
+WORKDIR /app
+
+# Clean up package cache (security best practice)
+RUN rm -rf /var/cache/apk/*
+
+# Change ownership to non-root user
+RUN chown appuser:appuser /app
+
+# Switch to non-root user
+USER appuser
+
+# Copy a simple file if exists
+COPY --chown=appuser:appuser . .
+
+# Default command
+CMD ["node", "--version"]

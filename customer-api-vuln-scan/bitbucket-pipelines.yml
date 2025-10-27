@@ -1,0 +1,48 @@
+image: docker:24.0.7
+
+options:
+  docker: true
+
+pipelines:
+  branches:
+    DEVOPSOCT-34:
+      - step:
+          name: "Stage 1: Build & Scan Baseline Image"
+          services:
+            - docker
+          script:
+            # Setup environment
+            - export DOCKER_BUILDKIT=0
+            - apk add --no-cache curl make
+            - make setup
+
+            # Build and scan baseline image
+            - echo "Building BASELINE image - node:14 (full image, root user)"
+            - make build-baseline
+            
+            - echo "Scanning BASELINE - node:14 for HIGH/CRITICAL vulnerabilities"
+            - make scan-baseline
+            
+            # Stage 1 summary
+            - echo "Stage 1 completed - Baseline vulnerabilities identified above"
+
+      - step:
+          name: "Stage 2: Build & Scan Secure Image"
+          services:
+            - docker
+          script:
+            # Setup environment
+            - export DOCKER_BUILDKIT=0
+            - apk add --no-cache curl make
+            - make setup
+
+            # Build and scan secure image
+            - echo "Building SECURE image - node:14-alpine (minimal, non-root user)"
+            - make build-secure
+            
+            - echo "Scanning SECURE - node:14-alpine for HIGH/CRITICAL vulnerabilities"
+            - make scan-secure
+
+            # Stage 2 summary and final comparison
+            - echo "Stage 2 completed - Secure image vulnerabilities shown above"
+            - echo "Compare this output with Stage 1 to see security improvements"
