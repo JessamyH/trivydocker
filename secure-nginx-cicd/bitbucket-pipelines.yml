@@ -1,0 +1,34 @@
+image: docker:24.0.7
+
+options:
+  docker: true
+
+pipelines:
+  branches:
+    DEVOPSOCT-37:
+      - step:
+          name: "Trivy Security Scanning"
+          services:
+            - docker
+          artifacts:
+            - trivy-secure-report.json
+
+          script:
+            # Install required tools
+            - apk add --no-cache curl make
+            
+            # Install Trivy
+            - echo "Installing Trivy..."
+            - curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+
+            # Disable Docker BuildKit to avoid permission issues in CI/CD
+            - export DOCKER_BUILDKIT=0
+            
+            # Build and test
+            - echo "Building secure image ..."
+            - make build
+            
+            # Security scanning
+            - echo "Running security scan using Makefile..."
+            - make scan
+            
